@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:camunda="http://camunda.org/schema/1.0/dmn"
+             id="definitions_72b11" name="DRD" namespace="http://camunda.org/schema/1.0/dmn" exporter="OpenBPM Studio"
+             exporterVersion="2025.0.0-252">
+    <decision id="decision_test_hr_table" name="test_hr_table" camunda:historyTimeToLive="180"
+              camunda:versionTag="1.0.0">
+        <decisionTable id="decisionTable_03vnnub">
+            <input id="input1" label="">
+                <inputExpression id="input_3607c" typeRef="string">
+                    <text>input_1</text>
+                </inputExpression>
+            </input>
+            <output id="output_2bcb1" label="Output 1" name="output_1" typeRef="string"/>
+            <rule id="DecisionRule_02n4iim">
+                <inputEntry id="UnaryTests_0jbo1j9">
+                    <text></text>
+                </inputEntry>
+                <outputEntry id="LiteralExpression_11p58e8">
+                    <text></text>
+                </outputEntry>
+            </rule>
+        </decisionTable>
+    </decision>
+</definitions>

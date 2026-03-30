@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:omgdc="http://www.omg.org/spec/DD/20100524/DC" xmlns:omgdi="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:xsd="http://www.w3.org/2001/XMLSchema" targetNamespace="http://bpmn.io/schema/bpmn"
+             xsi:schemaLocation="http://www.omg.org/spec/BPMN/20100524/MODEL http://www.omg.org/spec/BPMN/2.0/20100501/BPMN20.xsd">
+    <process id="test_hr_process" name="test_hr_process" isExecutable="true" camunda:versionTag="1.0.0"
+             camunda:historyTimeToLive="P180D">
+        <startEvent id="startEvent1">
+            <outgoing>Flow_1lqn16y</outgoing>
+        </startEvent>
+        <sequenceFlow id="Flow_1lqn16y" sourceRef="startEvent1" targetRef="Activity_1"/>
+        <serviceTask id="Activity_1" name="Поиск активных пользователей" camunda:type="external"
+                     camunda:topic="findActiveUsers">
+            <extensionElements>
+                <camunda:inputOutput>
+                    <camunda:outputParameter name="activeUsersList">
+                        <camunda:list/>
+                    </camunda:outputParameter>
+                </camunda:inputOutput>
+            </extensionElements>
+            <incoming>Flow_1lqn16y</incoming>
+            <outgoing>Flow_0wkhndb</outgoing>
+        </serviceTask>
+        <sequenceFlow id="Flow_0wkhndb" sourceRef="Activity_1" targetRef="Activity_2"/>
+        <businessRuleTask id="Activity_2" name="Определение способа уведомления"
+                          camunda:decisionRef="decision_test_hr_table">
+            <incoming>Flow_0wkhndb</incoming>
+        </businessRuleTask>
+    </process>
+    <bpmndi:BPMNDiagram id="BPMNDiagram_process">
+        <bpmndi:BPMNPlane id="BPMNPlane_process" bpmnElement="test_hr_process">
+            <bpmndi:BPMNShape id="BPMNShape_startEvent1" bpmnElement="startEvent1">
+                <omgdc:Bounds x="150" y="150" width="36" height="36"/>
+            </bpmndi:BPMNShape>
+            <bpmndi:BPMNShape id="Activity_0dewvbu_di" bpmnElement="Activity_1">
+                <omgdc:Bounds x="240" y="128" width="100" height="80"/>
+                <bpmndi:BPMNLabel/>
+            </bpmndi:BPMNShape>
+            <bpmndi:BPMNShape id="Activity_02g0n7a_di" bpmnElement="Activity_2">
+                <omgdc:Bounds x="400" y="128" width="100" height="80"/>
+                <bpmndi:BPMNLabel/>
+            </bpmndi:BPMNShape>
+            <bpmndi:BPMNEdge id="Flow_1lqn16y_di" bpmnElement="Flow_1lqn16y">
+                <omgdi:waypoint x="186" y="168"/>
+                <omgdi:waypoint x="240" y="168"/>
+            </bpmndi:BPMNEdge>
+            <bpmndi:BPMNEdge id="Flow_0wkhndb_di" bpmnElement="Flow_0wkhndb">
+                <omgdi:waypoint x="340" y="168"/>
+                <omgdi:waypoint x="400" y="168"/>
+            </bpmndi:BPMNEdge>
+        </bpmndi:BPMNPlane>
+    </bpmndi:BPMNDiagram>
+</definitions>

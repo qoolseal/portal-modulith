@@ -1,0 +1,202 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: portal-modulith-app
+    environment:
+      DEPLOYMENT_MODULES_ENABLED: audit,employee,identity,profile
+      SPRING_PROFILES_ACTIVE:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portal
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      OAUTH2_RESOURCE_SERVER_URL: http://keycloak:8080/realms/portal
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9093
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: false
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    networks:
+      - portal
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: portal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgres/data
+    networks:
+      - portal
+
+  openbpm-engine:
+    image: registry.gitflic.ru/project/openbpm/openbpm-engine-community/openbpm-engine-community:run-2025.0.0
+    depends_on:
+      - postgres
+    environment:
+      DB_DRIVER: org.postgresql.Driver
+      DB_URL: jdbc:postgresql://postgres:5432/openbpm
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # возможно понадобятся: WAIT_FOR, SPRING_* или CAMUNDA_*-совместимые параметры
+    ports:
+      - "8081:8080" # для входа: demo | demo
+    networks:
+      - portal
+
+#  zipkin:
+#    image: 'openzipkin/zipkin:latest'
+#    ports:
+#      - '9411'
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0.6
+    command: [ "start-dev" ]
+    environment:
+      DB_VENDOR: POSTGRES
+      DB_ADDR: postgres
+      DB_DATABASE: keycloak
+      DB_SCHEMA: public
+      DB_USER: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      KEYCLOAK_ADMIN: ${LOGIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${PASSWORD}
+    ports:
+      - "9090:8080"
+    volumes:
+      - ./data/keycloak:/opt/keycloak/data
+    depends_on:
+      - postgres
+    networks:
+      - portal
+
+  zookeeper:
+    image: bitnami/zookeeper:latest
+    container_name: zookeeper-portal
+    ports:
+      - "2181:2181"
+    environment:
+      ALLOW_ANONYMOUS_LOGIN: "yes"
+    deploy:
+      resources:
+        limits:
+          memory: 300m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    volumes:
+      - ./data/zookeeper:/bitnami/zookeeper
+    networks:
+      - portal
+
+  kafka:
+    image: bitnami/kafka:3.5
+    hostname: kafka
+    container_name: kafka-portal
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_CFG_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_CFG_LISTENERS: HOST://0.0.0.0:9092,DOCKER://0.0.0.0:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS: HOST://localhost:9092,DOCKER://kafka:9093
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: HOST:PLAINTEXT,DOCKER:PLAINTEXT
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: DOCKER
+    healthcheck:
+      test: [ "CMD", "kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list" ]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+    depends_on:
+      - zookeeper
+    volumes:
+      - ./data/kafka:/bitnami/kafka
+    deploy:
+      resources:
+        limits:
+          memory: 1500m
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+    networks:
+      - portal
+
+  alloy:
+    image: grafana/alloy:latest
+    container_name: grafana-alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+      - app
+    restart: unless-stopped
+    networks:
+      - portal
+
+  loki:
+    image: grafana/loki:3.0.0
+    container_name: grafana-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+    networks:
+      - portal
+
+  grafana:
+    image: grafana/grafana:11.0.0
+    container_name: grafana-ui
+    environment:
+      GF_PATHS_PROVISIONING: /etc/grafana/provisioning
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    entrypoint:
+      - sh
+      - -euc
+      - |
+        mkdir -p /etc/grafana/provisioning/datasources
+        cat <<'EOF' > /etc/grafana/provisioning/datasources/ds.yaml
+        apiVersion: 1
+        datasources:
+          - name: Loki
+            type: loki
+            access: proxy
+            orgId: 1
+            url: http://loki:3100
+            basicAuth: false
+            isDefault: true
+            version: 1
+            editable: false
+        EOF
+        /run.sh
+    ports:
+      - "3000:3000"
+    depends_on:
+      - loki
+    restart: unless-stopped
+    networks:
+      - portal
+
+volumes:
+  pgdata:
+  alloy-data:
+
+networks:
+  portal:
+    driver: bridge

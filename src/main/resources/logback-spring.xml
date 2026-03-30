@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- Имя сервиса -->
+    <property name="APP_NAME" value="portal-modulith"/>
+
+    <!-- Console appender: пишет в stdout -->
+    <appender name="JSON_STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+
+                <!-- Время события -->
+                <timestamp>
+                    <fieldName>ts</fieldName>
+                    <pattern>yyyy-MM-dd'T'HH:mm:ss.SSSX</pattern>
+                    <timeZone>UTC</timeZone>
+                </timestamp>
+
+                <!-- Уровень: INFO / DEBUG / WARN / ERROR -->
+                <logLevel>
+                    <fieldName>level</fieldName>
+                </logLevel>
+
+                <!-- Имя логгера, обычно полный класс -->
+                <loggerName>
+                    <fieldName>logger</fieldName>
+                </loggerName>
+
+                <!-- Имя потока -->
+                <threadName>
+                    <fieldName>thread</fieldName>
+                </threadName>
+
+                <!-- Текст сообщения -->
+                <message>
+                    <fieldName>message</fieldName>
+                </message>
+
+                <!-- Все поля из MDC: traceId, spanId, requestId и т.п. -->
+                <mdc/>
+
+                <!-- Stacktrace для log.error(..., ex) -->
+                <stackTrace>
+                    <fieldName>stacktrace</fieldName>
+                </stackTrace>
+
+                <!-- Постоянные поля -->
+                <pattern>
+                    <pattern>
+                        {
+                        "service":"${APP_NAME}",
+                        "env":"${SPRING_PROFILES_ACTIVE:-local}"
+                        }
+                    </pattern>
+                </pattern>
+
+            </providers>
+        </encoder>
+    </appender>
+
+    <!-- Корневой уровень -->
+    <root level="INFO">
+        <appender-ref ref="JSON_STDOUT"/>
+    </root>
+
+    <!-- Пример: включить DEBUG только для своего кода -->
+    <logger name="ru.example.portalmodulith" level="DEBUG"/>
+
+    <!-- Пример: HTTP request logging filter -->
+    <logger name="org.springframework.web.filter.CommonsRequestLoggingFilter" level="DEBUG"/>
+
+</configuration>
